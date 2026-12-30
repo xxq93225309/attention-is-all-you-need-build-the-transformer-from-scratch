@@ -42,8 +42,9 @@ def encode_sentence_to_ids(sentence, token_to_id, unk_token='<unk>'):
 def decode_ids_to_tokens(ids, id_to_token):
     return [id_to_token[i] for i in ids]
 
-# Step 5 - pad_id_sequence (not yet solved)
-# TODO: implement
+# Step 5 - pad_id_sequence
+def pad_id_sequence(ids, max_len, pad_id):
+    return [i for i in ids + [pad_id for _ in range(max_len - len(ids))]][:max_len]
 
 # Step 6 - stack_padded_sequences_to_batch (not yet solved)
 # TODO: implement
