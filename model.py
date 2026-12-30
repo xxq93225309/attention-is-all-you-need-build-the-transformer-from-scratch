@@ -232,7 +232,7 @@ def merge_heads_back_to_model_dim(multi_head_tensor):
     return multi_head_tensor.swapaxes(1, 2).reshape(B, L, -1)
 
 # Step 26 - apply_linear_projection
-def apply_linear_projection(x, weight, bias):
+def apply_linear_projection(x, weight, bias=None):
     # TODO: return x @ weight^T + bias (bias may be None) with shape (..., out_features)
     return x @ weight.T + (bias if bias is not None else 0)
 
@@ -271,8 +271,15 @@ def merge_heads_and_project_output(context, w_o, b_o):
     return apply_linear_projection(
         merge_heads_back_to_model_dim(context), w_o, b_o)
 
-# Step 31 - assemble_multi_head_attention_forward (not yet solved)
-# TODO: implement
+# Step 31 - assemble_multi_head_attention_forward
+def assemble_multi_head_attention_forward(query, key, value, w_q, w_k, w_v, w_o, num_heads, mask=None):
+    # TODO: project Q/K/V, split into heads, run scaled dot-product attention, merge heads, output projection.
+
+    Q, K, V = apply_linear_projection(query, w_q),apply_linear_projection(key, w_k),apply_linear_projection(value, w_v)
+    Q, K, V = split_qkv_into_heads(Q, K, V, num_heads)
+    context, attn_weights = scaled_dot_product_attention(Q, K, V, mask)
+
+    return merge_heads_and_project_output(context, w_o, None)
 
 # Step 32 - apply_ffn_first_linear_and_relu (not yet solved)
 # TODO: implement
