@@ -314,7 +314,7 @@ import torch
 def normalize_and_scale_with_gamma_beta(x, gamma, beta, eps=1e-5):
     # TODO: standardize x along the last axis then apply gamma and beta affine transform
     m, v = compute_layer_norm_mean_and_variance(x)
-    return (x - m)/ (v + eps) * gamma + beta
+    return (x - m)/ torch.sqrt(v + eps) * gamma + beta
 
 # Step 37 - apply_residual_add_and_norm (not yet solved)
 # TODO: implement
