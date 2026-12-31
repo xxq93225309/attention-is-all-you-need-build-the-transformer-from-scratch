@@ -644,10 +644,31 @@ import torch
 def compute_adam_parameter_update(m_hat, v_hat, learning_rate, epsilon):
     """Return delta = learning_rate * m_hat / (sqrt(v_hat) + epsilon); the caller subtracts it."""
     # TODO: compute the Adam step from the bias-corrected moments without tracking gradients
-    return learning_rate * m_hat / (torch.sqrt(v_hat) + epsilon)
+    with torch.no_grad():
+        return learning_rate * m_hat / (torch.sqrt(v_hat) + epsilon)
 
-# Step 69 - apply_adam_step_to_all_parameters (not yet solved)
-# TODO: implement
+# Step 69 - apply_adam_step_to_all_parameters
+import torch
+
+def apply_adam_step_to_all_parameters(parameter_list, optimizer_state, learning_rate, 
+    beta1=0.9, beta2=0.98, epsilon=1e-9):
+    # TODO: increment t, then for each param with a grad update m, v, bias-correct, and subtract delta in place.
+    optimizer_state['t'] = optimizer_state['t'] + 1
+    step = optimizer_state['t']
+
+    for i, p in enumerate(parameter_list):
+        m_prev = optimizer_state['m'][i]
+        v_prev = optimizer_state['v'][i]        
+        if p.grad is None: continue
+        m_t = update_adam_first_moment(m_prev, p.grad, beta1)
+        v_t = update_adam_second_moment(m_prev, p.grad, beta2)
+        optimizer_state['m'][i] = m_t
+        optimizer_state['v'][i] = v_t
+        m_hat, v_hat = apply_adam_bias_correction(m_t, v_t, beta1, beta2, step)
+        delta = compute_adam_parameter_update(m_hat, v_hat, learning_rate, epsilon)
+        parameter_list[i] = parameter_list[i] - delta
+
+    return optimizer_state
 
 # Step 70 - zero_all_parameter_gradients (not yet solved)
 # TODO: implement
