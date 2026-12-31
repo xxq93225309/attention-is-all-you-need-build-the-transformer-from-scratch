@@ -531,8 +531,21 @@ def init_decoder_layer_parameters(d_model, num_heads, d_ff):
         'ffn_beta': torch.nn.Parameter(torch.zeros(d_model)),
     }
 
-# Step 54 - init_embedding_and_projection_parameters (not yet solved)
-# TODO: implement
+# Step 54 - init_embedding_and_projection_parameters
+import torch
+
+def rand_weights(dim1, dim2):
+    return torch.nn.Parameter(torch.randn(dim1, dim2) / math.sqrt(dim1))
+
+def init_embedding_and_projection_parameters(vocab_size, d_model, tie_weights=True):
+    """Allocate src/tgt embeddings and output projection (optionally tied)."""
+    # TODO: allocate three (vocab_size, d_model) tensors with requires_grad=True
+    tgt_embedding = rand_weights(vocab_size, d_model)
+    return {
+        'src_embedding': rand_weights(vocab_size, d_model), 
+        'tgt_embedding': tgt_embedding,
+        'output_projection': tgt_embedding if tie_weights else rand_weights(vocab_size, d_model),
+    }
 
 # Step 55 - collect_model_parameters_into_list (not yet solved)
 # TODO: implement
