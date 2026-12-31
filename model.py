@@ -462,27 +462,27 @@ def apply_log_softmax_over_vocab(logits):
 
 # Step 51 - run_transformer_forward
 def run_transformer_forward(src_ids, tgt_ids, model_params, num_heads, pad_id):
-    # TODO: embed src with src_embedding and tgt with tgt_embedding, add PE, build masks,
-    #       run encoder/decoder, project to log probs.
     src_embedding, tgt_embedding, encoder_layers, decoder_layers, output_projection = (
         model_params['src_embedding'],model_params['tgt_embedding'],
         model_params['encoder_layers'],model_params['decoder_layers'],
         model_params['output_projection']
     )
     d_model = src_embedding.shape[1]
-    max_len = max(len(src_ids), len(tgt_ids))
+    max_len = max(src_ids.shape[1], tgt_ids.shape[1])
+    pos_encoding = build_sinusoidal_positional_encoding(max_len, d_model)
+
+    x = scale_embeddings_by_sqrt_d_model(src_embedding[src_ids], d_model)
+    x = add_positional_encoding_to_embeddings(x,pos_encoding)
 
     src_mask = build_padding_mask(src_ids, pad_id)
     tgt_mask = combine_padding_and_causal_masks(
         build_padding_mask(tgt_ids, pad_id),build_causal_mask(len(tgt_ids)))
 
-    x = scale_embeddings_by_sqrt_d_model(src_embedding[src_ids], d_model)
-    x = add_positional_encoding_to_embeddings(x,
-        build_sinusoidal_positional_encoding(max_len, d_model)
-    )
     encoder_out = stack_encoder_layers(x, encoder_layers, num_heads, src_mask)
 
     y = scale_embeddings_by_sqrt_d_model(tgt_embedding[tgt_ids], d_model)
+    y = add_positional_encoding_to_embeddings(y, pos_encoding)
+    
     out = stack_decoder_layers(y, encoder_out, decoder_layers, num_heads, src_mask, tgt_mask)
     logits = apply_final_output_projection(out, output_projection)
     return apply_log_softmax_over_vocab(logits)
