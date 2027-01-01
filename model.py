@@ -661,12 +661,13 @@ def apply_adam_step_to_all_parameters(parameter_list, optimizer_state, learning_
         v_prev = optimizer_state['v'][i]        
         if p.grad is None: continue
         m_t = update_adam_first_moment(m_prev, p.grad, beta1)
-        v_t = update_adam_second_moment(m_prev, p.grad, beta2)
+        v_t = update_adam_second_moment(v_prev, p.grad, beta2)
         optimizer_state['m'][i] = m_t
         optimizer_state['v'][i] = v_t
         m_hat, v_hat = apply_adam_bias_correction(m_t, v_t, beta1, beta2, step)
         delta = compute_adam_parameter_update(m_hat, v_hat, learning_rate, epsilon)
-        parameter_list[i] = parameter_list[i] - delta
+        with torch.no_grad():
+            p -= delta
 
     return optimizer_state
 
