@@ -607,10 +607,7 @@ import torch
 def zero_pad_column_and_pad_token_rows(smoothed_distribution, gold_token_ids, pad_id):
     # TODO: zero the pad column and the rows where the gold token equals pad_id
     smoothed_distribution[..., pad_id] = 0
-    for i,b in enumerate(gold_token_ids):
-        for j,s in enumerate(b):
-            if s == pad_id:
-                smoothed_distribution[i, j, :] = 0
+    smoothed_distribution[gold_token_ids == pad_id] = 0
     return smoothed_distribution
 
 # Step 61 - compute_label_smoothed_kl_loss
