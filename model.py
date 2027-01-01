@@ -187,7 +187,7 @@ import torch
 def softmax_attention_weights(masked_scores):
     # TODO: softmax over the last axis, zeroing rows that are entirely -inf
     x = torch.exp(masked_scores - masked_scores.max(axis = -1, keepdims = True).values)
-    x[torch.isinf(-masked_scores)] = 0
+    x = torch.where(torch.isfinite(masked_scores), x, 0.0)
     return x / (x.sum(axis = -1, keepdims = True) + 1e-8)
 
 # Step 21 - apply_attention_weights_to_values
