@@ -301,10 +301,11 @@ def apply_ffn_second_linear(hidden, w2, b2):
     return hidden @ w2 + b2
 
 # Step 34 - position_wise_feed_forward_network
+import torch
+
 def position_wise_feed_forward_network(x, w1, b1, w2, b2):
-    import numpy as np
     # TODO: compose the two FFN linears with a ReLU in between, returning shape (B, T, d_model).
-    return np.maximum(0, x @ w1 + b1) @ w2 + b2
+    return torch.maximum(torch.tensor(0), x @ w1 + b1) @ w2 + b2
 
 # Step 35 - compute_layer_norm_mean_and_variance
 import torch
