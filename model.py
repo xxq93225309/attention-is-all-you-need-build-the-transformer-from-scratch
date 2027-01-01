@@ -61,7 +61,7 @@ import torch
 def scale_embeddings_by_sqrt_d_model(embeddings, d_model):
     """Scale a token embedding tensor by sqrt(d_model)."""
     # TODO: rescale embeddings by sqrt(d_model) as in the original Transformer paper
-    return torch.tensor(embeddings) * torch.sqrt(torch.tensor(d_model))
+    return embeddings * math.sqrt(d_model)
 
 # Step 8 - compute_positional_div_term
 import torch
@@ -739,12 +739,11 @@ def compute_batch_training_loss(src_batch, tgt_batch, model_params, config):
     a = run_transformer_forward(src_batch, tgt_ids, model_params, num_heads, pad_id)
 
     smoothed = build_uniform_smoothing_distribution((batch_size, tgt_len, vocab_size), vocab_size, smoothing)
-
-    gold_ids = tgt_batch
-    g = set_confidence_on_gold_tokens(smoothed, gold_ids, 1 - smoothing)
-    g = zero_pad_column_and_pad_token_rows(g, gold_ids, pad_id)
+    smoothed = set_confidence_on_gold_tokens(smoothed, tgt_batch, 1 - smoothing)
+    smoothed = zero_pad_column_and_pad_token_rows(smoothed, tgt_batch, pad_id)
+    
     loss = compute_label_smoothed_kl_loss(a, smoothed)
-    return average_loss_over_non_pad_tokens(loss, gold_ids, pad_id)
+    return average_loss_over_non_pad_tokens(loss, tgt_batch, pad_id)
 
 # Step 72 - run_training_step_with_backprop (not yet solved)
 # TODO: implement
