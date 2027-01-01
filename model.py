@@ -177,7 +177,8 @@ def mask_attention_scores_with_neg_inf(scores, mask):
             mask = mask.unsqueeze(1)
 
         return mask.expand_as(scores)
-    scores[~expand_mask(mask, scores)] = -torch.inf
+
+    scores = torch.where(~expand_mask(mask, scores), -torch.inf, scores)
     return scores
 
 # Step 20 - softmax_attention_weights
@@ -724,16 +725,23 @@ def compute_batch_training_loss(src_batch, tgt_batch, model_params, config):
     config keys:
       pad_id, start_id, vocab_size, smoothing, num_heads
     """
-    # TODO: shift targets right, run the forward pass, build smoothed targets, and average the KL loss over non-pad tokens.
+
     pad_id, start_id, vocab_size, smoothing, num_heads = (
       config['pad_id'],config['start_id'],config['vocab_size'],
       config['smoothing'],config['num_heads']
     )
+
+    batch_size = tgt_batch.size(0)
+    tgt_len = tgt_batch.size(1)
+
     tgt_ids = shift_targets_right_with_start_token(tgt_batch, start_id)
+
     a = run_transformer_forward(src_batch, tgt_ids, model_params, num_heads, pad_id)
-    smoothed = build_uniform_smoothing_distribution(tgt_batch.shape, vocab_size, smoothing)
-    gold_ids = tgt_batch[:,:,-1]
-    g = set_confidence_on_gold_tokens(smoothed, gold_ids, 0.9)
+
+    smoothed = build_uniform_smoothing_distribution((batch_size, tgt_len, vocab_size), vocab_size, smoothing)
+
+    gold_ids = tgt_batch
+    g = set_confidence_on_gold_tokens(smoothed, gold_ids, 1 - smoothing)
     g = zero_pad_column_and_pad_token_rows(g, gold_ids, pad_id)
     loss = compute_label_smoothed_kl_loss(a, smoothed)
     return average_loss_over_non_pad_tokens(loss, gold_ids, pad_id)
