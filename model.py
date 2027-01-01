@@ -587,8 +587,18 @@ def build_uniform_smoothing_distribution(shape, vocab_size, epsilon):
     # TODO: return a float tensor of `shape` filled with epsilon / (vocab_size - 2).
     return torch.full(shape, epsilon / (vocab_size - 2))
 
-# Step 59 - set_confidence_on_gold_tokens (not yet solved)
-# TODO: implement
+# Step 59 - set_confidence_on_gold_tokens
+import torch
+
+def set_confidence_on_gold_tokens(smoothed_distribution, gold_token_ids, confidence):
+    """Place confidence mass at gold-token positions of a smoothed target distribution."""
+    # tensor.scatter_(dim, index, src)
+    new_smoothed = smoothed_distribution.clone()
+    return new_smoothed.scatter_(
+        dim=-1,
+        index=gold_token_ids.unsqueeze(-1),
+        value=confidence
+    )
 
 # Step 60 - zero_pad_column_and_pad_token_rows (not yet solved)
 # TODO: implement
