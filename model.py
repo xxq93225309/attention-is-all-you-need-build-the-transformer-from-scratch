@@ -476,7 +476,7 @@ def run_transformer_forward(src_ids, tgt_ids, model_params, num_heads, pad_id):
 
     src_mask = build_padding_mask(src_ids, pad_id)
     tgt_mask = combine_padding_and_causal_masks(
-        build_padding_mask(tgt_ids, pad_id),build_causal_mask(len(tgt_ids)))
+        build_padding_mask(tgt_ids, pad_id),build_causal_mask(tgt_ids.shape[1]))
 
     encoder_out = stack_encoder_layers(x, encoder_layers, num_heads, src_mask)
 
@@ -717,8 +717,28 @@ def zero_all_parameter_gradients(parameter_list):
     for p in parameter_list:
         p.grad = None
 
-# Step 71 - compute_batch_training_loss (not yet solved)
-# TODO: implement
+# Step 71 - compute_batch_training_loss
+def compute_batch_training_loss(src_batch, tgt_batch, model_params, config):
+    """One teacher-forced forward pass -> label-smoothed KL loss averaged over non-pad tokens.
+
+    model_params (read only; the same dict run_transformer_forward takes):
+      src_embedding, tgt_embedding, output_projection, encoder_layers, decoder_layers
+    config keys:
+      pad_id, start_id, vocab_size, smoothing, num_heads
+    """
+    # TODO: shift targets right, run the forward pass, build smoothed targets, and average the KL loss over non-pad tokens.
+    pad_id, start_id, vocab_size, smoothing, num_heads = (
+      config['pad_id'],config['start_id'],config['vocab_size'],
+      config['smoothing'],config['num_heads']
+    )
+    tgt_ids = shift_targets_right_with_start_token(tgt_batch, start_id)
+    a = run_transformer_forward(src_batch, tgt_ids, model_params, num_heads, pad_id)
+    smoothed = build_uniform_smoothing_distribution(tgt_batch.shape, vocab_size, smoothing)
+    gold_ids = tgt_batch[:,:,-1]
+    g = set_confidence_on_gold_tokens(smoothed, gold_ids, 0.9)
+    g = zero_pad_column_and_pad_token_rows(g, gold_ids, pad_id)
+    loss = compute_label_smoothed_kl_loss(a, smoothed)
+    return average_loss_over_non_pad_tokens(loss, gold_ids, pad_id)
 
 # Step 72 - run_training_step_with_backprop (not yet solved)
 # TODO: implement
