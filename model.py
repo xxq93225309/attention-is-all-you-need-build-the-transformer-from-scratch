@@ -844,6 +844,20 @@ def mark_finished_beams(token_ids, finished_flags, end_token_id):
     # TODO: return updated boolean finished flags for each beam given the new token ids
     return finished_flags | (token_ids == end_token_id)
 
-# Step 80 - select_best_finished_beam (not yet solved)
-# TODO: implement
+# Step 80 - select_best_finished_beam
+def select_best_finished_beam(finished_sequences, finished_scores, alpha):
+    # TODO: return the finished beam with the highest length-penalized score
+    import numpy as np
+    best_score = - np.inf
+    best_seq = finished_sequences[0]
+    for seq, score in zip(finished_sequences, finished_scores):
+        s = score / compute_length_penalty(len(seq), alpha)
+        if s > best_score:
+            best_score = s
+            best_seq = seq
+
+    return {
+        'sequence':best_seq,
+        'score':best_score,
+    }
 
